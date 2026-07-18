@@ -8,6 +8,13 @@ namespace SSXLibrary.FileHandlers.LevelFiles.SSX3PS2.SSBData
 {
     public class WorldMDR
     {
+        // TM-local: when set, SaveModel writes a `<ModelPath>.vcmap` beside each OBJ
+        // mapping raw (un-welded) model-vertex index -> welded OBJ vertex index. Lets a
+        // downstream consumer align the per-instance tail vertex-colours (WorldInstance,
+        // raw model-vertex order) onto the welded OBJ. Off by default so normal extracts
+        // are unaffected. See ssx/SSX3_VERTEX_COLOR_PLAN.md.
+        public static bool EmitVertexColorMaps = false;
+
         public string Name;
 
         public ObjectID objectID;
@@ -743,6 +750,29 @@ namespace SSXLibrary.FileHandlers.LevelFiles.SSX3PS2.SSBData
                             if (Data.modelFaces.Count != 0)
                             {
                                 File.WriteAllText(Path + "/" + Data.ModelPath, output);
+
+                                // TM-local: raw->welded vertex map for tail vertex-colours.
+                                // Raw verts concatenate the group's V/UV records (even
+                                // ModelOffsetHeaders indices) in the same order the tail
+                                // colour UNPACK blocks concatenate; value = index into the
+                                // welded `vertices` list above (-1 if a raw vertex was not
+                                // referenced by any face). One entry per raw vertex, so its
+                                // length equals this OBJ's slice of the instance colour array.
+                                if (EmitVertexColorMaps)
+                                {
+                                    var map = new List<int>();
+                                    for (int k = 0; k < Data.ModelOffsetHeaders.Count / 2; k++)
+                                    {
+                                        var vud = Data.ModelOffsetHeaders[k * 2].modelVandUVData;
+                                        if (vud.Vertices == null) continue;
+                                        for (int v = 0; v < vud.Vertices.Count; v++)
+                                        {
+                                            map.Add(vertices.IndexOf(vud.Vertices[v]));
+                                        }
+                                    }
+                                    File.WriteAllText(Path + "/" + Data.ModelPath + ".vcmap",
+                                        string.Join(" ", map));
+                                }
                             }
                         }
                     }
