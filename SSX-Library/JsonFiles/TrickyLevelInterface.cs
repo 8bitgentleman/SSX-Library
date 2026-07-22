@@ -281,9 +281,16 @@ namespace SSXLibrary
             particleInstanceJson = new ParticleInstanceJsonHandler();
             for (int i = 0; i < pbdHandler.particleInstances.Count; i++)
             {
-                Console.WriteLine("Particle Instance: " + (i + 1) + "/" + pbdHandler.particleInstances.Count + " " + mapHandler.ParticleInstances[i].Name);
+                // Custom/DLC courses can declare more particle instances in the .pbd than
+                // the .map linker names (e.g. Snow Belline: 59 pbd vs 9 map). The name is
+                // cosmetic — the transform/bounds come from the pbd — so fall back to a
+                // synthetic name instead of crashing on the missing linker entry.
+                string particleName = i < mapHandler.ParticleInstances.Count
+                    ? mapHandler.ParticleInstances[i].Name
+                    : "ParticleInstance_" + i;
+                Console.WriteLine("Particle Instance: " + (i + 1) + "/" + pbdHandler.particleInstances.Count + " " + particleName);
                 ParticleInstanceJsonHandler.ParticleJson TempParticle = new ParticleInstanceJsonHandler.ParticleJson();
-                TempParticle.ParticleName = mapHandler.ParticleInstances[i].Name;
+                TempParticle.ParticleName = particleName;
 
                 Vector3 Scale;
                 Quaternion Rotation;
@@ -425,14 +432,23 @@ namespace SSXLibrary
             splineJsonHandler = new SplineJsonHandler();
             for (int i = 0; i < pbdHandler.splines.Count; i++)
             {
-                Console.WriteLine("Spline: " + (i + 1) + "/" + pbdHandler.splines.Count + " " + mapHandler.Splines[i].Name);
+                // Custom/DLC courses can declare more splines in the .pbd than the .map/.ssf
+                // tables cover (Snow Belline: 69 pbd vs 50 map). Name/style are metadata —
+                // fall back rather than crash on the missing linker/ssf entries.
+                string splineName = i < mapHandler.Splines.Count
+                    ? mapHandler.Splines[i].Name
+                    : "Spline_" + i;
+                Console.WriteLine("Spline: " + (i + 1) + "/" + pbdHandler.splines.Count + " " + splineName);
 
                 SplineJsonHandler.SplineJson TempSpline = new SplineJsonHandler.SplineJson();
-                TempSpline.SplineName = mapHandler.Splines[i].Name;
+                TempSpline.SplineName = splineName;
 
-                TempSpline.U0 = ssfHandler.Splines[i].U1;
-                TempSpline.U1 = ssfHandler.Splines[i].U2;
-                TempSpline.SplineStyle = ssfHandler.Splines[i].SplineStyle;
+                if (i < ssfHandler.Splines.Count)
+                {
+                    TempSpline.U0 = ssfHandler.Splines[i].U1;
+                    TempSpline.U1 = ssfHandler.Splines[i].U2;
+                    TempSpline.SplineStyle = ssfHandler.Splines[i].SplineStyle;
+                }
 
                 TempSpline.Segments = new List<SplineJsonHandler.SegmentJson>();
 
@@ -567,10 +583,14 @@ namespace SSXLibrary
             particleModelJsonHandler = new ParticleModelJsonHandler();
             for (int i = 0; i < pbdHandler.particleModels.Count; i++)
             {
-                Console.WriteLine("Particle Model: " + (i + 1) + "/" + pbdHandler.particleModels.Count + " " + mapHandler.particelModels[i].Name);
+                // Same custom-course guard: more particle models in the .pbd than the .map names.
+                string particleModelName = i < mapHandler.particelModels.Count
+                    ? mapHandler.particelModels[i].Name
+                    : "ParticleModel_" + i;
+                Console.WriteLine("Particle Model: " + (i + 1) + "/" + pbdHandler.particleModels.Count + " " + particleModelName);
 
                 ParticleModelJsonHandler.ParticleModelJson TempParticleModel = new ParticleModelJsonHandler.ParticleModelJson();
-                TempParticleModel.ParticleModelName = mapHandler.particelModels[i].Name;
+                TempParticleModel.ParticleModelName = particleModelName;
                 TempParticleModel.ParticleObjectHeaders = new List<ParticleModelJsonHandler.ParticleObjectHeader>();
 
                 for (int a = 0; a < pbdHandler.particleModels[i].ParticleObjectHeaders.Count; a++)
